@@ -454,6 +454,8 @@
   .b-meal { background: var(--teal-dim); color: var(--teal); }
   .b-media { background: var(--red-dim); color: var(--red); }
   .b-other { background: var(--surface3); color: var(--muted); }
+  .linked-from { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; color: var(--dim); margin-top: 3px; }
+  .linked-row .linked-go { opacity: 1; }
 
   .add-row { display: flex; flex-wrap: wrap; gap: 8px; }
   .add-row input, .add-row select { flex: 1; min-width: 80px; }
@@ -1381,7 +1383,7 @@ function clearPendingInvite() { try { localStorage.removeItem(INVITE_KEY); } cat
 // ════════════════════════════════
 // APP VERSION — bump any time the file changes. Format: YYYY.MM.DD-N
 // ════════════════════════════════
-const APP_VERSION = '2026.11.01-1';
+const APP_VERSION = '2026.12.09-1';
 (function checkAppVersion() {
   try {
     const seen = localStorage.getItem('offstage-app-version');
@@ -2521,13 +2523,14 @@ async function renderToday() {
 
   const targetStr = today.toDateString();
   const todayKey = targetStr;
-  const schedItems = sortSchedule(s.schedules?.[todayKey] || []).filter(shown);
+  const allToday = dayItems(s, todayKey);
+  const schedItems = allToday.filter(it => it.linked !== 'ros');
   const isShowDay = match.isShowDay;
   const rosItems = isShowDay ? sortRos(s.ros || []) : [];
 
   const nowMins = today.getHours() * 60 + today.getMinutes();
   let nextUp = null;
-  for (const item of schedItems) {
+  for (const item of allToday) {
     const m = timeToMins(item.time);
     if (m !== 9999 && m >= nowMins) { nextUp = { item, mins: m }; break; }
   }
@@ -3304,7 +3307,7 @@ function renderRail() {
   const inRun = (state.days || []).some(d => d.toDateString() === todayStr);
   let card = '';
   if (inRun) {
-    const items = sortSchedule(state.schedules?.[todayStr] || []);
+    const items = dayItems(state, todayStr);
     const nowMins = now.getHours() * 60 + now.getMinutes();
     const up = items.find(it => { const m = timeToMins(it.time); return m !== 9999 && m >= nowMins; });
     if (up) {
@@ -3611,6 +3614,52 @@ function setViewAs(v) {
 // ════════════════════════════════
 // ITINERARY
 // ════════════════════════════════
+// Run of show + flights show up in the itinerary automatically.
+// They're not copied in — they're read live from their own tabs, so editing
+// a flight or ROS slot updates the itinerary too. Edit them in their own tab.
+function linkedDayItems(st, key) {
+  const out = [];
+  const isShow = st.showDate && st.showDate.toDateString && st.showDate.toDateString() === key;
+  if (isShow) (st.ros || []).forEach(r => {
+    if (!r || !r.title) return;
+    const end = r.timeEnd ? `Until ${r.timeEnd}` : '';
+    out.push({ id: 'ros-' + r.id, srcId: r.id, linked: 'ros', time: r.timeStart || '—', title: r.title,
+      sub: [end, r.note].filter(Boolean).join(' · '), badge: 'b-show', aud: 'all' });
+  });
+  (st.flights || []).forEach(f => {
+    if (!f || !f.date) return;
+    const d = parseLocalDate(f.date);
+    if (!d || d.toDateString() !== key) return;
+    const route = f.from && f.to ? `${f.from} → ${f.to}` : (f.from || f.to || '');
+    const code = flightCode(f.airline);
+    const title = `Flight${route ? ' ' + route : ''}${code ? ' · ' + code : ''}`;
+    const sub = [f.arrive ? `Lands ${f.arrive}` : '', f.pax, f.conf ? `Conf ${f.conf}` : ''].filter(Boolean).join(' · ');
+    out.push({ id: 'fl-' + f.id, srcId: f.id, linked: 'flight', time: f.depart || '—', title, sub, badge: 'b-travel', aud: f.aud || 'all' });
+  });
+  return out;
+}
+// Everything on one day: the TM's own itinerary items plus linked ROS + flights,
+// minus any linked item the TM already typed in by hand (same time + title).
+function dayItems(st, key) {
+  const own = (st.schedules && st.schedules[key]) || [];
+  const norm = x => String(x || '').trim().toLowerCase();
+  const seen = new Set(own.map(it => timeToMins(it.time) + '|' + norm(it.title)));
+  const linked = linkedDayItems(st, key).filter(it => !seen.has(timeToMins(it.time) + '|' + norm(it.title)));
+  return sortSchedule([...own, ...linked]).filter(shown);
+}
+function dayRowsHTML(key) {
+  const vis = dayItems(state, key);
+  return vis.length ? vis.map(s => schedRowHTML(s, key)).join('') : '<div class="empty-state">No items yet. Add one below.</div>';
+}
+function refreshItinerary() {
+  (state.days || []).forEach(d => {
+    const key = d.toDateString();
+    const c = document.getElementById('sched-' + key.replace(/ /g, '-'));
+    if (c) c.innerHTML = dayRowsHTML(key);
+  });
+  renderRail();
+}
+
 function buildDayTabs() {
   const tabs = document.getElementById('day-tabs');
   const panels = document.getElementById('day-panels');
@@ -3636,10 +3685,7 @@ function buildDayPanel(d, idx, isShow) {
   const items = sortSchedule(state.schedules[key] || []);
   state.schedules[key] = items;
   const label = fmtDate(d) + (isShow ? ' — Show day' : '');
-  const vis = items.filter(shown);
-  let rows = vis.length === 0
-    ? '<div class="empty-state">No items yet. Add one below.</div>'
-    : vis.map(s => schedRowHTML(s, key)).join('');
+  let rows = dayRowsHTML(key);
 
   const badgeOpts = badgeOptions('');
 
@@ -3698,7 +3744,7 @@ function addSchedItem(key, idx) {
   state.schedules[key].push(item);
   state.schedules[key] = sortSchedule(state.schedules[key]);
   const container = document.getElementById('sched-'+key.replace(/ /g,'-'));
-  container.innerHTML = state.schedules[key].filter(shown).map(s => schedRowHTML(s, key)).join('');
+  container.innerHTML = dayRowsHTML(key);
   document.getElementById('st-'+idx).value='';
   document.getElementById('se-'+idx).value='';
   document.getElementById('ss-'+idx).value='';
@@ -3706,6 +3752,19 @@ function addSchedItem(key, idx) {
 }
 
 function schedRowHTML(s, key) {
+  if (s.linked) {
+    const tab = s.linked === 'ros' ? 'ros' : 'flights';
+    const from = s.linked === 'ros' ? 'RUN OF SHOW' : 'FLIGHTS';
+    return `<div class="sched-row linked-row">
+    <span class="sched-time">${esc(s.time)||'—'}</span>
+    <div class="sched-body">
+      <div class="sched-title">${esc(s.title)} <span class="badge ${s.badge}">${s.badge.replace('b-','')}</span>${audChip(s)}</div>
+      ${s.sub ? `<div class="sched-sub">${esc(s.sub)}</div>` : ''}
+      <div class="linked-from">From ${from}</div>
+    </div>
+    <button class="sched-edit-btn linked-go" onclick="switchTab('${tab}')" title="Edit in ${from.toLowerCase()}">↗</button>
+  </div>`;
+  }
   return `<div class="sched-row" id="sr-${s.id}">
     <span class="sched-time">${esc(s.time)||'—'}</span>
     <div class="sched-body">
@@ -3753,7 +3812,7 @@ function saveSchedEdit(key, id) {
   item.aud   = pick(document.getElementById('ei-a-' + id)?.value, AUDS, item.aud || 'all');
   state.schedules[key] = sortSchedule(items);
   const container = document.getElementById('sched-' + key.replace(/ /g, '-'));
-  if (container) container.innerHTML = state.schedules[key].filter(shown).map(s => schedRowHTML(s, key)).join('');
+  if (container) container.innerHTML = dayRowsHTML(key);
   saveState();
 }
 
@@ -3767,7 +3826,7 @@ function cancelSchedEdit(key, id) {
 function deleteSchedItem(key, id) {
   if (!confirm('Delete this schedule item?')) return;
   state.schedules[key] = (state.schedules[key]||[]).filter(s=>s.id!==id);
-  const el = document.getElementById('sr-'+id); if (el) el.remove();
+  refreshItinerary();
   saveState();
 }
 
@@ -3852,6 +3911,7 @@ function renderRos() {
   if (!list) return;
   const items = sortRos(state.ros || []);
   list.innerHTML = items.length ? items.map(rosItemHTML).join('') : '<div class="empty-state">No items yet.</div>';
+  if (document.getElementById('day-panels')) refreshItinerary();
 }
 
 function sortRos(items) {
@@ -4959,6 +5019,7 @@ function renderFlights() {
   if (!state.flights) state.flights = [];
   const list = document.getElementById('flights-list');
   if (!list) return;
+  if (document.getElementById('day-panels')) refreshItinerary();
   const vis = state.flights.filter(shown);
   if (!vis.length) {
     list.innerHTML = '<div class="empty-state">No flights yet.</div>';
@@ -5175,7 +5236,7 @@ function buildPDF() {
     html += `<h2>Daily Itinerary</h2>`;
     state.days.forEach(d => {
       const key   = d.toDateString();
-      const items = (state.schedules[key] || []).filter(shown);
+      const items = dayItems(state, key);
       const isShow = state.showDate && sameDay(d, state.showDate);
       const dayTitle = `${fmtDate(d)}${isShow?' — Show Day':''}`;
       html += `<table class="day-table"><thead><tr><th colspan="2"><div class="day-head">${esc(dayTitle)}</div></th></tr></thead><tbody>`;
