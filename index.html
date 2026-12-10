@@ -790,6 +790,21 @@
   body.previewing .show-head { box-shadow: inset 4px 0 0 var(--accent); }
 
   /* Version history modal */
+  .notif-bell { position: relative; display: none; }
+  body.has-notifs .notif-bell { display: inline-flex; }
+  .notif-dot { position: absolute; top: 4px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--accent); color: var(--accent-text); font: 600 10px/16px var(--font); text-align: center; box-shadow: 0 0 0 2px var(--surface); }
+  .notif-row { display: flex; gap: 12px; padding: 14px 4px; border-bottom: 1px solid var(--border); cursor: pointer; border-radius: 8px; }
+  .notif-row:hover { background: var(--surface2); }
+  .notif-row.unread .notif-what { color: var(--text); font-weight: 600; }
+  .notif-ic { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: var(--surface3); color: var(--accent-ink); }
+  .notif-ic svg { width: 16px; height: 16px; }
+  .notif-main { flex: 1; min-width: 0; }
+  .notif-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-family: var(--mono); font-size: 11px; letter-spacing: .06em; color: var(--dim); text-transform: uppercase; }
+  .notif-artist { color: var(--accent-ink); font-weight: 500; }
+  .notif-what { font-size: 14px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .notif-what b { color: var(--text); font-weight: 600; }
+  .notif-detail { font-size: 13px; color: var(--dim); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .notif-new { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; margin-top: 6px; }
   .hist-modal { position: fixed; inset: 0; z-index: 999; display: flex; align-items: center; justify-content: center; padding: 1rem; }
   .hist-box { max-width: 560px; max-height: 84vh; overflow-y: auto; }
   .hist-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
@@ -848,6 +863,7 @@
   <div class="topbar">
     <div class="topbar-logo">OFFSTAGE</div>
     <div style="flex:1"></div>
+    <button class="icon-btn notif-bell" aria-label="Notifications" onclick="openNotifs()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="notif-dot" hidden></span></button>
     <button class="topbar-today" onclick="enterToday()">Today</button>
     <div class="menu-wrap">
       <button class="icon-btn" aria-label="More options" onclick="toggleMenu(this)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
@@ -895,6 +911,7 @@
   <div class="topbar">
     <button class="icon-btn topbar-back-artists" aria-label="Back to roster" onclick="goHome()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
     <div class="topbar-title" id="artist-screen-name"></div>
+    <button class="icon-btn notif-bell" aria-label="Notifications" onclick="openNotifs()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="notif-dot" hidden></span></button>
     <button class="topbar-today" onclick="enterToday()">Today</button>
     <button class="pill-btn tm-only" onclick="toggleTeamPanel()">Team</button>
     <div class="menu-wrap">
@@ -993,6 +1010,7 @@
   <div class="topbar">
     <button class="icon-btn" aria-label="Back to shows" onclick="goToArtist()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
     <div class="topbar-title" id="tb-artist">—</div>
+    <button class="icon-btn notif-bell" aria-label="Notifications" onclick="openNotifs()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="notif-dot" hidden></span></button>
     <button class="topbar-today" onclick="enterToday()">Today</button>
     <div class="menu-wrap">
       <button class="icon-btn" aria-label="More options" onclick="toggleMenu(this)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
@@ -1301,6 +1319,19 @@
   </div>
 </div>
 
+<!-- NOTIFICATIONS (TMs) -->
+<div id="notif-modal" class="hist-modal" style="display:none">
+  <div class="modal-backdrop" onclick="closeNotifs()"></div>
+  <div class="modal-box hist-box notif-box" role="dialog" aria-labelledby="notif-title">
+    <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:6px">
+      <div class="modal-title" id="notif-title" style="flex:1">Notifications</div>
+      <button class="icon-btn" aria-label="Close" onclick="closeNotifs()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="modal-sub">Guests, notes and replies from everyone on your artists' teams.</div>
+    <div id="notif-list"></div>
+  </div>
+</div>
+
 <!-- FEEDBACK -->
 <div id="feedback-modal" class="hist-modal" style="display:none">
   <div class="modal-backdrop" onclick="closeFeedback()"></div>
@@ -1383,7 +1414,7 @@ function clearPendingInvite() { try { localStorage.removeItem(INVITE_KEY); } cat
 // ════════════════════════════════
 // APP VERSION — bump any time the file changes. Format: YYYY.MM.DD-N
 // ════════════════════════════════
-const APP_VERSION = '2026.12.09-1';
+const APP_VERSION = '2026.12.10-1';
 (function checkAppVersion() {
   try {
     const seen = localStorage.getItem('offstage-app-version');
@@ -1767,6 +1798,7 @@ async function handleAuthSuccess(user) {
 
   bustAllCaches();
   await loadMyRoles();
+  initNotifs();
   // Re-read the profile: redeeming an invite can change the account type.
   const prof2 = await sb.from('profiles').select('*').eq('id', myUid).maybeSingle();
   if (prof2.data) { myProfile = prof2.data; profilesById[myUid] = myProfile; }
@@ -2901,6 +2933,106 @@ async function leaveTeam() {
 }
 
 // ════════════════════════════════
+// NOTIFICATIONS — one inbox for every artist you TM. Needs patch 9.
+// ════════════════════════════════
+let _notifs = [], _notifSeen = 0, _notifChan = null, _notifOK = true;
+function tmArtistIds() { return Object.keys(myRoles).filter(a => myRoles[a] === 'tm'); }
+// Fire-and-forget: tell the TMs something was added to the current show.
+function notifyTeam(kind, detail, aud) {
+  if (!_notifOK || !currentShowId || !currentArtistId) return;
+  sb.from('notifications').insert({ artist_id: currentArtistId, show_id: currentShowId, kind,
+    detail: String(detail || '').slice(0, 300), audience: pick(aud, AUDS, 'all') })
+    .then(({ error }) => { if (error) console.warn('notify:', error.message); }, () => {});
+}
+async function initNotifs() {
+  const tm = tmArtistIds();
+  document.body.classList.toggle('has-notifs', tm.length > 0 && _notifOK);
+  if (!tm.length || !_notifOK) return;
+  await loadNotifs();
+  if (!_notifChan) {
+    _notifChan = sb.channel('notifs-' + myUid)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, () => loadNotifs())
+      .subscribe();
+  }
+}
+async function loadNotifs() {
+  const tm = tmArtistIds();
+  if (!tm.length) return;
+  const [n, r] = await Promise.all([
+    sb.from('notifications').select('*').in('artist_id', tm).order('id', { ascending: false }).limit(60),
+    sb.from('notif_reads').select('seen_at').eq('user_id', myUid).maybeSingle(),
+  ]);
+  if (n.error) {                          // patch 9 not installed yet → hide the bell quietly
+    if (/notifications|schema cache|does not exist/i.test(n.error.message)) { _notifOK = false; document.body.classList.remove('has-notifs'); }
+    return;
+  }
+  _notifs = (n.data || []).filter(x => x.actor_id !== myUid);
+  _notifSeen = r.data && r.data.seen_at ? new Date(r.data.seen_at).getTime() : 0;
+  paintNotifDot();
+  if (document.getElementById('notif-modal').style.display === 'flex') renderNotifs();
+}
+function unreadNotifs() { return _notifs.filter(x => new Date(x.created_at).getTime() > _notifSeen).length; }
+function paintNotifDot() {
+  const c = unreadNotifs();
+  document.querySelectorAll('.notif-dot').forEach(d => { d.hidden = !c; d.textContent = c > 9 ? '9+' : String(c); });
+}
+function timeAgo(iso) {
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + 'm ago';
+  if (m < 1440) return Math.floor(m / 60) + 'h ago';
+  return fmtWhen(iso);
+}
+const NOTIF_IC = {
+  guest: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>',
+  note:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+  reply: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v4"/></svg>',
+};
+function renderNotifs() {
+  const list = document.getElementById('notif-list');
+  if (!_notifs.length) { list.innerHTML = '<div class="empty-state">Nothing yet. When your artist or crew adds a guest or posts a note, it shows up here.</div>'; return; }
+  const verb = { guest: 'added a guest', note: 'posted a note', reply: 'replied to a note' };
+  list.innerHTML = _notifs.map((x, i) => {
+    const unread = new Date(x.created_at).getTime() > _notifSeen;
+    const aud = x.audience === 'artist' ? ' · Artist only' : x.audience === 'crew' ? ' · Crew only' : '';
+    return `<div class="notif-row${unread ? ' unread' : ''}" onclick="openNotif(${i})">
+      <div class="notif-ic">${NOTIF_IC[x.kind] || NOTIF_IC.note}</div>
+      <div class="notif-main">
+        <div class="notif-meta"><span class="notif-artist">${esc(x.artist_name || 'Artist')}</span><span>· ${esc(x.show_name || '')}</span><span>· ${esc(timeAgo(x.created_at))}${aud}</span></div>
+        <div class="notif-what"><b>${esc(x.actor_name || 'Someone')}</b> ${verb[x.kind] || 'made a change'}</div>
+        ${x.detail ? `<div class="notif-detail">${esc(x.detail)}</div>` : ''}
+      </div>
+      ${unread ? '<span class="notif-new" aria-label="New"></span>' : ''}
+    </div>`;
+  }).join('');
+}
+async function openNotifs() {
+  closeMenus();
+  document.getElementById('notif-modal').style.display = 'flex';
+  renderNotifs();
+  await loadNotifs();
+  // Opening the inbox counts as seeing everything in it; the dots stay until you close it.
+  const newest = _notifs[0] ? new Date(_notifs[0].created_at).getTime() : 0;
+  if (newest > _notifSeen) {
+    sb.from('notif_reads').upsert({ user_id: myUid, seen_at: new Date().toISOString() }).then(() => {}, () => {});
+  }
+}
+function closeNotifs() {
+  document.getElementById('notif-modal').style.display = 'none';
+  if (_notifs[0]) _notifSeen = Math.max(_notifSeen, Date.now());
+  paintNotifDot();
+}
+async function openNotif(i) {
+  const x = _notifs[i];
+  if (!x) return;
+  closeNotifs();
+  currentArtistId = x.artist_id;
+  await openShow(x.show_id);
+  if (currentShowId === x.show_id) switchTab(x.kind === 'guest' ? 'guestlist' : 'notes');
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && myUid && _notifOK && tmArtistIds().length) loadNotifs(); });
+
+// ════════════════════════════════
 // FEEDBACK — opens the tester's email app, pre-filled with useful context
 // ════════════════════════════════
 // ════════════════════════════════
@@ -3346,6 +3478,7 @@ function railPostNote() {
   ta.value = ''; autoGrow(ta);
   renderNotes();
   saveState();
+  notifyTeam('note', txt, 'all');
 }
 
 // ════════════════════════════════
@@ -4623,6 +4756,7 @@ function saveNote() {
   ta.value = '';
   autoGrow(ta);
   saveState();
+  notifyTeam('note', txt, aud);
 }
 
 // Members can change their own notes/guests; TMs can change anything.
@@ -4745,6 +4879,7 @@ function submitReply(parentId) {
   });
   renderNotes();
   saveState();
+  notifyTeam('reply', txt, n.aud);
 }
 
 function editReply(parentId, replyId) {
@@ -4934,6 +5069,8 @@ function addGuest() {
   ['gl-first','gl-last','gl-note'].forEach(id => { const el = document.getElementById(id); if(el) el.value=''; });
   document.getElementById('gl-first')?.focus();
   saveState();
+  const TIER = { ga: 'GA', aa: 'All access', vip: 'VIP' };
+  notifyTeam('guest', `${[first, last].filter(Boolean).join(' ')}${TIER[tier] ? ' · ' + TIER[tier] : ''}${note ? ' · ' + note : ''}`, 'all');
 }
 
 function deleteGuest(id) {
@@ -5397,7 +5534,7 @@ Object.assign(window, {
   applyPendingRemote,
   openExportModal, closeExportModal, generatePDF,
   toggleMenu, showMoreSheet, hideMoreSheet,
-  railPostNote, goToArtistTeam, setViewAs, allowBack, startOwnTeam, stepRun, updateRunPreview, sendFeedback, closeFeedback, copyFeedbackEmail, openHistory, closeHistory, restoreVersion, openDeletedShows, restoreDeletedShow,
+  railPostNote, goToArtistTeam, setViewAs, allowBack, startOwnTeam, stepRun, updateRunPreview, sendFeedback, closeFeedback, copyFeedbackEmail, openHistory, closeHistory, openNotifs, closeNotifs, openNotif, restoreVersion, openDeletedShows, restoreDeletedShow,
 });
 </script>
 </body>
