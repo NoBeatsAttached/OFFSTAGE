@@ -1423,7 +1423,7 @@ function clearPendingInvite() { try { localStorage.removeItem(INVITE_KEY); } cat
 // ════════════════════════════════
 // APP VERSION — bump any time the file changes. Format: YYYY.MM.DD-N
 // ════════════════════════════════
-const APP_VERSION = '2026.12.10-2';
+const APP_VERSION = '2026.12.10-3';
 (function checkAppVersion() {
   try {
     const seen = localStorage.getItem('offstage-app-version');
@@ -4137,21 +4137,81 @@ function directionsURL(dest, origin) {
 function goBtn(label, dest, origin, alt) {
   return `<a class="go-btn${alt ? ' alt' : ''}" href="${esc(directionsURL(dest, origin))}" target="_blank" rel="noopener">→ ${esc(label)}</a>`;
 }
-// Ride apps. Uber takes a street address; Lyft links can only pre-fill
-// map coordinates, so the Lyft button just opens the app.
-function uberURL(dest, nickname, pickup) {
-  const p = pickup
-    ? 'pickup[formatted_address]=' + encodeURIComponent(pickup) + '&pickup[nickname]=' + encodeURIComponent(pickup)
-    : 'pickup=my_location';
-  return 'https://m.uber.com/ul/?action=setPickup&' + p + '&dropoff[formatted_address]=' + encodeURIComponent(dest) +
-    '&dropoff[nickname]=' + encodeURIComponent(nickname || dest);
+// Ride apps. Uber and Lyft both need map coordinates to fill in a destination
+// (a plain address is display-only), so we look addresses up in the background
+// with OpenStreetMap, remember them on this device, and swap the coordinates
+// into the buttons as soon as they're known. Until then the buttons just open the app.
+const GEO_KEY = 'offstage-geo-v1';
+let _geo = {};
+try { _geo = JSON.parse(localStorage.getItem(GEO_KEY) || '{}') || {}; } catch { _geo = {}; }
+const _geoQueue = [], _geoPending = new Set();
+let _geoBusy = false;
+function geoNorm(q) { return String(q || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+function geoGet(q) { const g = _geo[geoNorm(q)]; return g && typeof g.lat === 'number' ? g : null; }
+function geoWant(q) {
+  const k = geoNorm(q);
+  if (!k || k in _geo || _geoPending.has(k)) return;
+  _geoPending.add(k); _geoQueue.push(q); geoPump();
 }
-const LYFT_URL = 'https://lyft.com/ride?id=lyft';
+async function geoLookup(q) {
+  const ap = String(q).trim().match(/^([A-Za-z]{3}) airport$/);
+  if (ap) {                                  // airport code → find the airport by its IATA code
+    const code = ap[1].toUpperCase();
+    const ql = `[out:json][timeout:10];nwr["iata"="${code}"]["aeroway"="aerodrome"];out center 1;`;
+    const r = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(ql));
+    const j = await r.json();
+    const e = (j.elements || [])[0];
+    const lat = e && (e.lat ?? (e.center && e.center.lat)), lon = e && (e.lon ?? (e.center && e.center.lon));
+    return lat != null && lon != null ? { lat: +lat, lon: +lon } : null;
+  }
+  const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' + encodeURIComponent(q),
+    { headers: { 'Accept-Language': 'en' } });
+  const j = await r.json();
+  return j && j[0] ? { lat: +j[0].lat, lon: +j[0].lon } : null;
+}
+async function geoPump() {
+  if (_geoBusy) return;
+  _geoBusy = true;
+  while (_geoQueue.length) {
+    const q = _geoQueue.shift(), k = geoNorm(q);
+    try {
+      _geo[k] = (await geoLookup(q)) || { miss: Date.now() };
+      try { localStorage.setItem(GEO_KEY, JSON.stringify(_geo)); } catch {}
+      hydrateRides();
+    } catch (e) { /* offline or blocked — try again next time the card shows */ }
+    _geoPending.delete(k);
+    await new Promise(r => setTimeout(r, 1100));   // OpenStreetMap asks for ≤ 1 lookup a second
+  }
+  _geoBusy = false;
+}
+function rideHref(kind, dest, nick, pickup) {
+  const d = geoGet(dest), pk = pickup ? geoGet(pickup) : null;
+  if (kind === 'lyft') {
+    let u = 'https://lyft.com/ride?id=lyft';
+    if (pk) u += `&pickup[latitude]=${pk.lat}&pickup[longitude]=${pk.lon}`;
+    if (d) u += `&destination[latitude]=${d.lat}&destination[longitude]=${d.lon}`;
+    return u;
+  }
+  let u = 'https://m.uber.com/ul/?action=setPickup';
+  u += pk ? `&pickup[latitude]=${pk.lat}&pickup[longitude]=${pk.lon}&pickup[nickname]=${encodeURIComponent(pickup)}` : '&pickup=my_location';
+  if (d) u += `&dropoff[latitude]=${d.lat}&dropoff[longitude]=${d.lon}`;
+  u += `&dropoff[nickname]=${encodeURIComponent(nick || dest)}&dropoff[formatted_address]=${encodeURIComponent(dest)}`;
+  return u;
+}
+function hydrateRides() {
+  document.querySelectorAll('a.ride-btn[data-dest]').forEach(a => {
+    a.href = rideHref(a.dataset.kind, a.dataset.dest, a.dataset.nick, a.dataset.pick || '');
+    a.classList.toggle('geo-ok', !!geoGet(a.dataset.dest));
+  });
+}
 function rideRow(label, dest, nickname, pickup) {
   if (!dest) return '';
+  geoWant(dest); if (pickup) geoWant(pickup);
+  setTimeout(hydrateRides, 0);
+  const attrs = k => `data-kind="${k}" data-dest="${esc(dest)}" data-nick="${esc(nickname || dest)}"${pickup ? ` data-pick="${esc(pickup)}"` : ''}`;
   return `<div class="ride-row"><span class="ride-label">${esc(label)}</span>
-    <a class="ride-btn uber" href="${esc(uberURL(dest, nickname, pickup))}" target="_blank" rel="noopener">Uber</a>
-    <a class="ride-btn lyft" href="${LYFT_URL}" target="_blank" rel="noopener">Lyft</a></div>`;
+    <a class="ride-btn uber" ${attrs('uber')} href="${esc(rideHref('uber', dest, nickname, pickup))}" target="_blank" rel="noopener">Uber</a>
+    <a class="ride-btn lyft" ${attrs('lyft')} href="${esc(rideHref('lyft', dest, nickname, pickup))}" target="_blank" rel="noopener">Lyft</a></div>`;
 }
 function rideWrap(rows) { rows = rows.filter(Boolean); return rows.length ? `<div class="ride-wrap"><div class="ride-h">Get a ride</div>${rows.join('')}</div>` : ''; }
 // Only when there's one hotel — with several we can't know which city you're landing in.
