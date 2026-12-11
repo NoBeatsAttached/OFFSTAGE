@@ -258,6 +258,10 @@
   a.ride-btn.uber { background: #000; color: #fff; border-color: #3a3a3a; }
   a.ride-btn.lyft { background: #ff00bf; color: #fff; border-color: #ff00bf; }
   a.ride-btn:hover { filter: brightness(1.15); }
+  .osm-credit { font-size: 10px; color: var(--dim); margin-top: 6px; text-align: right; }
+  .osm-credit a { color: var(--dim); }
+  .login-legal { font-size: 12px; color: var(--dim); text-align: center; margin-top: 14px; line-height: 1.5; }
+  .login-legal a { color: var(--muted); }
   .flight-conf { color: var(--accent-ink); }
   .flight-actions { display: flex; gap: 4px; flex-shrink: 0; }
   .flight-edit-btn { background: none; border: none; color: var(--dim); font-size: 12px; cursor: pointer; padding: 3px 5px; border-radius: 4px; font-family: var(--mono); transition: color .15s; }
@@ -864,6 +868,7 @@
       Continue with Google
     </button>
     <div class="login-error" id="login-error"></div>
+    <p class="login-legal">By continuing you agree to the <a href="privacy.html#terms" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html#privacy" target="_blank" rel="noopener">Privacy policy</a>.</p>
   </div>
 </div>
 
@@ -880,6 +885,7 @@
         <button class="create-only-hidden" onclick="startOwnTeam()">Start your own team</button>
         <button onclick="downloadBackup(this)">Download backup</button>
         <button onclick="sendFeedback()">Feedback</button>
+        <button onclick="window.open('privacy.html','_blank','noopener')">Privacy &amp; terms</button>
         <button onclick="logout()">Sign out</button>
       </div>
     </div>
@@ -929,6 +935,7 @@
         <button class="tm-only" onclick="showEditArtistForm()">Edit artist</button>
         <button class="create-only-hidden" onclick="startOwnTeam()">Start your own team</button>
         <button onclick="sendFeedback()">Feedback</button>
+        <button onclick="window.open('privacy.html','_blank','noopener')">Privacy &amp; terms</button>
         <button class="danger owner-only" onclick="deleteCurrentArtist()">Delete artist</button>
         <button class="danger member-only" onclick="leaveTeam()">Leave this team</button>
         <button onclick="logout()">Sign out</button>
@@ -1026,6 +1033,7 @@
       <div class="menu-pop">
         <button onclick="openExportModal()">Export PDF</button>
         <button onclick="sendFeedback()">Feedback</button>
+        <button onclick="window.open('privacy.html','_blank','noopener')">Privacy &amp; terms</button>
         <button class="tm-only" onclick="openHistory()">Version history</button>
         <button class="danger tm-only" onclick="deleteCurrentShow()">Delete show</button>
         <button onclick="logout()">Sign out</button>
@@ -1423,7 +1431,7 @@ function clearPendingInvite() { try { localStorage.removeItem(INVITE_KEY); } cat
 // ════════════════════════════════
 // APP VERSION — bump any time the file changes. Format: YYYY.MM.DD-N
 // ════════════════════════════════
-const APP_VERSION = '2026.12.10-3';
+const APP_VERSION = '2026.12.10-4';
 (function checkAppVersion() {
   try {
     const seen = localStorage.getItem('offstage-app-version');
@@ -4213,7 +4221,7 @@ function rideRow(label, dest, nickname, pickup) {
     <a class="ride-btn uber" ${attrs('uber')} href="${esc(rideHref('uber', dest, nickname, pickup))}" target="_blank" rel="noopener">Uber</a>
     <a class="ride-btn lyft" ${attrs('lyft')} href="${esc(rideHref('lyft', dest, nickname, pickup))}" target="_blank" rel="noopener">Lyft</a></div>`;
 }
-function rideWrap(rows) { rows = rows.filter(Boolean); return rows.length ? `<div class="ride-wrap"><div class="ride-h">Get a ride</div>${rows.join('')}</div>` : ''; }
+function rideWrap(rows) { rows = rows.filter(Boolean); return rows.length ? `<div class="ride-wrap"><div class="ride-h">Get a ride</div>${rows.join('')}<div class="osm-credit">Locations © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div></div>` : ''; }
 // Only when there's one hotel — with several we can't know which city you're landing in.
 function mainHotel() { const h = (state.lodging || []).filter(l => (l.address || '').trim()); return h.length === 1 ? h[0] : null; }
 function flightRideHTML(f) {
